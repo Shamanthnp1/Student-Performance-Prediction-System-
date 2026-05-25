@@ -598,12 +598,13 @@ def admin_dashboard():
     
     # 2. Student performance stats
     df = load_csv()
+    df = calculate_display_risk(df)
     total_students = len(df)
     
-    # Risk calculation using project standard thresholds (<70 is Risk, >85 is Safe)
-    risk_count = len(df[df["Final_Exam_Score"] < 70])
-    safe_count = len(df[df["Final_Exam_Score"] >= 85])
-    avg_score = round(df["Final_Exam_Score"].mean(), 1) if not df.empty else 0
+    # Risk calculation using predicted display scores
+    risk_count = len(df[df["display_score"] < 70])
+    safe_count = len(df[df["display_score"] > 85])
+    avg_score = round(df["display_score"].mean(), 1) if not df.empty else 0
     
     return render_template("admin_dashboard.html", 
                            pending_count=pending_count,
@@ -817,6 +818,7 @@ def teacher_dashboard():
     
     total = len(df)
     at_risk_count = len(df[df["display_score"] < 70])
+    safe_count = len(df[df["display_score"] > 85])
     avg_score = round(df["display_score"].mean(), 1) if not df.empty else 0
     avg_att = round(df["Attendence"].mean(), 1) if not df.empty else 0
     risk_pct = round((at_risk_count / total * 100), 1) if total > 0 else 0
@@ -831,6 +833,7 @@ def teacher_dashboard():
         teacher=teacher,
         total=total,
         at_risk=at_risk_count,
+        safe_count=safe_count,
         avg_score=avg_score, 
         avg_att=avg_att, 
         risk_pct=risk_pct,

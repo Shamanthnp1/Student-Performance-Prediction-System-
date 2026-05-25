@@ -199,7 +199,7 @@ body.light-mode .filter-select { background: #fff; color: #1e293b; border-color:
           <div class="label">At Risk</div><div class="value">{{ at_risk }}</div>
         </div>
         <div class="stat-card safe" onclick="location.href='/teacher/students?risk=0'">
-          <div class="label">Safe Students</div><div class="value">{{ total - at_risk }}</div>
+          <div class="label">Safe Students</div><div class="value">{{ safe_count }}</div>
         </div>
         <div class="stat-card avg" onclick="location.href='/teacher/analytics'">
           <div class="label">Class Average</div><div class="value">{{ avg_score }}</div>

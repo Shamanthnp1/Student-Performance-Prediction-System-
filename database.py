@@ -134,6 +134,27 @@ def create_tables():
     );
     """)
 
+    # migrate old users table schema if parent role was not yet supported
+    try:
+        current_sql = c.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").fetchone()[0]
+        if current_sql and "CHECK(role IN ('admin','teacher','student','parent'))" not in current_sql:
+            c.execute("ALTER TABLE users RENAME TO users_old")
+            c.execute("""
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                email TEXT UNIQUE NOT NULL,
+                password TEXT NOT NULL,
+                role TEXT NOT NULL CHECK(role IN ('admin','teacher','student','parent')),
+                status TEXT DEFAULT 'pending' CHECK(status IN ('pending','active','deactivated')),
+                created_at TEXT DEFAULT (datetime('now'))
+            )
+            """)
+            c.execute("INSERT INTO users (id, username, email, password, role, status, created_at)\n                      SELECT id, username, email, password, role,\n                             COALESCE(status, 'active'),\n                             COALESCE(created_at, datetime('now'))\n                      FROM users_old")
+            c.execute("DROP TABLE users_old")
+    except sqlite3.OperationalError:
+        pass
+
     # migrate existing db if status column missing
     try:
         c.execute("ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'active' CHECK(status IN ('pending','active','deactivated'))")
@@ -166,6 +187,11 @@ def create_tables():
 
     try:
         c.execute("ALTER TABLE parent_feedback ADD COLUMN is_read_by_parent INTEGER DEFAULT 1")
+    except sqlite3.OperationalError:
+        pass
+
+    try:
+        c.execute("ALTER TABLE students ADD COLUMN parent_email TEXT")
     except sqlite3.OperationalError:
         pass
 
